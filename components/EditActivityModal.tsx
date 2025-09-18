@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Activity } from '../types';
 import { iconMap, ActivityIcon } from './icons';
+import { ACTIVITY_CATEGORIES } from '../constants';
 
 interface EditActivityModalProps {
   activity: Activity;
@@ -11,7 +12,7 @@ interface EditActivityModalProps {
 const EditActivityModal: React.FC<EditActivityModalProps> = ({ activity, onClose, onSave }) => {
   const [formData, setFormData] = useState<Activity>(activity);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
@@ -82,6 +83,23 @@ const EditActivityModal: React.FC<EditActivityModalProps> = ({ activity, onClose
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
                 required
               />
+            </div>
+            <div>
+              <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">
+                Catégorie
+              </label>
+              <select
+                id="category"
+                name="category"
+                value={formData.category}
+                onChange={handleInputChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                required
+              >
+                {Object.entries(ACTIVITY_CATEGORIES).map(([key, { name }]) => (
+                  <option key={key} value={key}>{name}</option>
+                ))}
+              </select>
             </div>
              <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">

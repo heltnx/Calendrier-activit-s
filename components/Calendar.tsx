@@ -7,9 +7,10 @@ interface CalendarProps {
   scheduledActivities: ScheduledActivities;
   onDropActivity: (date: string, activity: Activity) => void;
   onRemoveActivity: (date: string, instanceId: string) => void;
+  onViewActivity: (activity: ScheduledActivity) => void;
 }
 
-const Calendar: React.FC<CalendarProps> = ({ scheduledActivities, onDropActivity, onRemoveActivity }) => {
+const Calendar: React.FC<CalendarProps> = ({ scheduledActivities, onDropActivity, onRemoveActivity, onViewActivity }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const changeMonth = (offset: number) => {
@@ -73,6 +74,7 @@ const Calendar: React.FC<CalendarProps> = ({ scheduledActivities, onDropActivity
                 activities={scheduledActivities[`${dayInfo.year!}-${String(dayInfo.month! + 1).padStart(2, '0')}-${String(dayInfo.day!).padStart(2, '0')}`] || []}
                 onDropActivity={onDropActivity}
                 onRemoveActivity={onRemoveActivity}
+                onViewActivity={onViewActivity}
             />
         )}
       </div>
@@ -87,9 +89,10 @@ interface CalendarDayProps {
     activities: ScheduledActivity[];
     onDropActivity: (date: string, activity: Activity) => void;
     onRemoveActivity: (date: string, instanceId: string) => void;
+    onViewActivity: (activity: ScheduledActivity) => void;
 }
 
-const CalendarDay: React.FC<CalendarDayProps> = ({ day, month, year, activities, onDropActivity, onRemoveActivity }) => {
+const CalendarDay: React.FC<CalendarDayProps> = ({ day, month, year, activities, onDropActivity, onRemoveActivity, onViewActivity }) => {
     const [isOver, setIsOver] = useState(false);
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     
@@ -137,7 +140,11 @@ const CalendarDay: React.FC<CalendarDayProps> = ({ day, month, year, activities,
                     <ScheduledActivityItem 
                         key={activity.instanceId}
                         activity={activity}
-                        onRemove={() => onRemoveActivity(dateStr, activity.instanceId)}
+                        onRemove={(e) => {
+                          e.stopPropagation();
+                          onRemoveActivity(dateStr, activity.instanceId)
+                        }}
+                        onView={() => onViewActivity(activity)}
                     />
                 ))}
             </div>
@@ -147,26 +154,32 @@ const CalendarDay: React.FC<CalendarDayProps> = ({ day, month, year, activities,
 
 interface ScheduledActivityItemProps {
   activity: ScheduledActivity;
-  onRemove: () => void;
+  onRemove: (e: React.MouseEvent) => void;
+  onView: () => void;
 }
 
-const ScheduledActivityItem: React.FC<ScheduledActivityItemProps> = ({ activity, onRemove }) => {
+const ScheduledActivityItem: React.FC<ScheduledActivityItemProps> = ({ activity, onRemove, onView }) => {
   const categoryStyle = ACTIVITY_CATEGORIES[activity.category];
   const userStyle = USERS[activity.scheduledBy];
 
   return (
     <div 
-      className={`group relative text-xs p-1.5 rounded flex items-center ${categoryStyle.color} ${categoryStyle.textColor} border-l-4 ${userStyle.borderColor}`}
-      title={`Ajouté par ${activity.scheduledBy}`}
+      className={`group relative text-xs rounded flex items-stretch overflow-hidden shadow-sm hover:shadow-md transition-shadow cursor-pointer`}
+      title={`Ajouté par ${activity.scheduledBy}. Cliquez pour voir les détails.`}
+      onClick={onView}
     >
-      <ActivityIcon name={activity.icon} alt={activity.name} className="w-4 h-4 mx-2 flex-shrink-0" />
-      <span className="truncate pr-4 flex-1">{activity.name}</span>
+        <div className={`flex-shrink-0 w-8 flex items-center justify-center ${userStyle.color}`}>
+            <ActivityIcon name={activity.icon} alt={activity.name} className={`w-5 h-5 ${userStyle.textColor}`} />
+        </div>
+        <div className={`flex-1 p-1.5 truncate ${categoryStyle.color} ${categoryStyle.textColor}`}>
+            <span className="font-semibold">{activity.name}</span>
+        </div>
       <button 
         onClick={onRemove}
-        className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 rounded-full bg-black bg-opacity-0 hover:bg-opacity-20 opacity-0 group-hover:opacity-100 transition-opacity"
+        className="absolute right-0.5 top-0.5 p-0.5 rounded-full bg-black bg-opacity-0 hover:bg-opacity-20 opacity-0 group-hover:opacity-100 transition-opacity"
         aria-label="Supprimer l'activité"
       >
-        <TrashIcon />
+        <TrashIcon className="h-3.5 w-3.5" />
       </button>
     </div>
   );
